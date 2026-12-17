@@ -81,6 +81,7 @@ int64_t parse_time(const char *text);
 uint32_t parse_rows(const char *text);
 int64_t signed_num(uint64_t num);
 Packed huff_pack(const unsigned char *data, size_t len);
+void huff_trace(const unsigned char *data, size_t len);
 Buf huff_unpack(const unsigned char *tree, size_t tree_len,
                 const unsigned char *data, size_t data_len,
                 uint64_t bits, size_t raw_len);
@@ -89,5 +90,6 @@ void compress_csv(const char *src, const char *dst, uint32_t block_rows);
 void decompress_csv(const char *src, const char *dst);
 void query_csv(const char *src, int64_t from, int64_t to);
 void archive_info(const char *src);
+void trace_archive_block(const char *src, uint32_t block_number);
 
 #endif

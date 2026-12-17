@@ -1,0 +1,10 @@
+{
+  "name": "huffman-csv-workbench",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build:engine": "powershell -ExecutionPolicy Bypass -File .\\build-engine.ps1",
+    "start": "node start.js",
+    "start:server": "node server.js"
+  }
+}

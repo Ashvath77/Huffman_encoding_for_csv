@@ -1,5 +1,35 @@
 #include "app.h"
 
+static ssize_t read_line(FILE *fp, char **line, size_t *cap)
+{
+    size_t len = 0;
+    int ch;
+    if (!*cap) {
+        *cap = 256;
+        *line = mem_new(*cap);
+    }
+    while ((ch = fgetc(fp)) != EOF) {
+        if (len == MAX_LINE)
+            die("CSV line exceeds the 1 MB limit");
+        if (len + 1 >= *cap) {
+            size_t next = *cap > (MAX_LINE + 1) / 2 ? MAX_LINE + 1 : *cap * 2;
+            *line = mem_grow(*line, next);
+            *cap = next;
+        }
+        (*line)[len++] = (char)ch;
+        if (ch == '\n')
+            break;
+    }
+    if (ch == EOF && !len)
+        return -1;
+    if (len >= *cap) {
+        *line = mem_grow(*line, len + 1);
+        *cap = len + 1;
+    }
+    (*line)[len] = 0;
+    return (ssize_t)len;
+}
+
 static Idx write_block(FILE *fp, Buf *raw, int64_t first, int64_t last)
 {
     Packed pack = huff_pack(raw->data, raw->len);
@@ -65,7 +95,7 @@ void compress_csv(const char *src, const char *dst, uint32_t block_rows)
     uint32_t in_block = 0;
     int64_t first = 0;
     int64_t prev = 0;
-    while ((len = getline(&line, &line_cap, in)) >= 0) {
+    while ((len = read_line(in, &line, &line_cap)) >= 0) {
         line_no++;
         if ((size_t)len > MAX_LINE)
             die("CSV line exceeds the 1 MB limit");
@@ -344,5 +374,16 @@ void archive_info(const char *src)
     if (raw)
         printf("Space saved: %.2f%%\n", 100.0 * (1.0 - (double)arc.size / (double)raw));
     puts("Info reads metadata only; decompression verifies every block checksum.");
+    close_archive(&arc);
+}
+
+void trace_archive_block(const char *src, uint32_t block_number)
+{
+    Archive arc = open_archive(src);
+    if (!block_number || block_number > arc.count)
+        die("block number is outside the archive index");
+    Buf raw = read_block(&arc, block_number - 1);
+    huff_trace(raw.data, raw.len);
+    buf_free(&raw);
     close_archive(&arc);
 }
